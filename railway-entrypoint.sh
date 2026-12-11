@@ -13,6 +13,9 @@ esc() { printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'; }
 # Railway flattens the image layers, which brings back the mpm_event links the PHP image
 # deleted, and Apache then refuses to start: "AH00534: More than one MPM loaded".
 rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.*
+# The same brings back the image's remoteip.conf (X-Forwarded-For from private ranges),
+# which the Dockerfile disabled: the vhost trusts Railway's edge and X-Real-IP instead.
+rm -f /etc/apache2/conf-enabled/remoteip.conf
 
 case "${PORT:-}" in
 '' | *[!0-9]*) export PORT=8080 ;;
