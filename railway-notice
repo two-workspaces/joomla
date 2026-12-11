@@ -6,7 +6,7 @@
 # on the volume or in the database is touched.
 set -u
 title=$1 body=$2
-echo "railway: $title. $body" | sed 's/<[^>]*>//g'
+echo "railway: $title. $body" | sed 's/<script>.*<\/script>//; s/<[^>]*>//g'
 mkdir -p /tmp/railway-notice
 cat >/tmp/railway-notice/index.html <<PAGE
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
