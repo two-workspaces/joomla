@@ -17,11 +17,14 @@ fi
 # Prefork runs one process per concurrent request and a Joomla page takes 20-50 MB of PHP
 # memory. Budget 64 MB a worker after 192 MB for Apache and OPcache, sized from the plan's
 # memory limit (Railway sets the cgroup limit to it), never from the host's CPU count.
+# Keep-alive is off: Railway's edge keeps idle connections open, and with prefork each one
+# holds a whole worker for KeepAliveTimeout, so a small pool queued requests for seconds
+# while the CPU sat idle (12 parallel clients at 0.5 GB: ~1 request/s).
 mem=$(cat /sys/fs/cgroup/memory.max 2>/dev/null || echo max)
 [ "$mem" = max ] && mem=$((8 << 30))
 workers=$(( (mem / 1048576 - 192) / 64 ))
 workers=${JOOMLA_APACHE_WORKERS:-$(( workers < 3 ? 3 : workers > 64 ? 64 : workers ))}
-printf '<IfModule mpm_prefork_module>\n\tMaxRequestWorkers %s\n\tServerLimit %s\n\tStartServers 2\n\tMinSpareServers 1\n\tMaxSpareServers 3\n\tMaxConnectionsPerChild 500\n</IfModule>\n' "$workers" "$workers" \
+printf 'KeepAlive Off\n<IfModule mpm_prefork_module>\n\tMaxRequestWorkers %s\n\tServerLimit %s\n\tStartServers 2\n\tMinSpareServers 1\n\tMaxSpareServers 3\n\tMaxConnectionsPerChild 500\n</IfModule>\n' "$workers" "$workers" \
 	> /etc/apache2/conf-enabled/zz-workers.conf
 
 site=$(sed -n 's/^[[:space:]]*public const \(MAJOR\|MINOR\|PATCH\)_VERSION = \([0-9]*\);.*/\2/p' libraries/src/Version.php | paste -sd.)
