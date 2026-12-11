@@ -1,0 +1,142 @@
+{
+  "services": {
+    "1e7cb4ce-5d87-4f94-a356-7a893c7270d7": {
+      "icon": "https://raw.githubusercontent.com/two-workspaces/joomla/main/icon.svg",
+      "name": "Joomla",
+      "build": {
+        "dockerfilePath": "Dockerfile"
+      },
+      "deploy": {
+        "startCommand": null,
+        "healthcheckPath": "/healthz",
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10
+      },
+      "source": {
+        "repo": "https://github.com/two-workspaces/joomla",
+        "rootDirectory": null
+      },
+      "variables": {
+        "PORT": {
+          "defaultValue": "8080",
+          "description": "Port Apache listens on; leave it at 8080.",
+          "isOptional": false
+        },
+        "JOOMLA_SITE_NAME": {
+          "defaultValue": "Joomla",
+          "description": "Site name, set at install only: change it later in System > Global Configuration.",
+          "isOptional": false
+        },
+        "JOOMLA_ADMIN_USERNAME": {
+          "defaultValue": "admin",
+          "description": "Login name of the first Super User, set at install only.",
+          "isOptional": false
+        },
+        "JOOMLA_ADMIN_PASSWORD": {
+          "defaultValue": "${{secret(24, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}",
+          "description": "Password of the first Super User (12+ characters), set at install only: change it in Joomla afterwards.",
+          "isOptional": false
+        },
+        "JOOMLA_ADMIN_USER": {
+          "defaultValue": "Administrator",
+          "description": "Display name of the first Super User, set at install only.",
+          "isOptional": false
+        },
+        "JOOMLA_ADMIN_EMAIL": {
+          "defaultValue": "admin@example.com",
+          "description": "Email of the first Super User, set at install only. Use a real one to get password resets.",
+          "isOptional": false
+        },
+        "JOOMLA_DB_HOST": {
+          "defaultValue": "${{MariaDB.RAILWAY_PRIVATE_DOMAIN}}",
+          "description": "MariaDB host on the private network; leave as is.",
+          "isOptional": false
+        },
+        "JOOMLA_DB_USER": {
+          "defaultValue": "${{MariaDB.MARIADB_USER}}",
+          "description": "Database user, wired to the bundled MariaDB; leave as is.",
+          "isOptional": false
+        },
+        "JOOMLA_DB_PASSWORD": {
+          "defaultValue": "${{MariaDB.MARIADB_PASSWORD}}",
+          "description": "Database password, wired to the bundled MariaDB; leave as is.",
+          "isOptional": false
+        },
+        "JOOMLA_DB_NAME": {
+          "defaultValue": "${{MariaDB.MARIADB_DATABASE}}",
+          "description": "Database name, wired to the bundled MariaDB; leave as is.",
+          "isOptional": false
+        },
+        "RAILWAY_HEALTHCHECK_TIMEOUT_SEC": {
+          "defaultValue": "600",
+          "description": "The first boot installs Joomla before the site opens; this gives it time.",
+          "isOptional": false
+        }
+      },
+      "networking": {
+        "serviceDomains": {
+          "<hasDomain>:8080": {
+            "port": 8080
+          }
+        },
+        "tcpProxies": {}
+      },
+      "volumeMounts": {
+        "3416f906-83b0-4f20-b12e-fea293abd369": {
+          "mountPath": "/var/www/html"
+        }
+      }
+    },
+    "78b42cfd-9d1c-4cf0-83d4-8c48426ac651": {
+      "icon": "https://raw.githubusercontent.com/docker-library/docs/master/mariadb/logo.png",
+      "name": "MariaDB",
+      "build": {},
+      "deploy": {
+        "startCommand": "docker-entrypoint.sh mariadbd --datadir=/var/lib/mysql/data",
+        "healthcheckPath": null,
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10
+      },
+      "source": {
+        "image": "mariadb:11.8.10"
+      },
+      "variables": {
+        "MARIADB_DATABASE": {
+          "defaultValue": "joomla",
+          "description": "Database name",
+          "isOptional": false
+        },
+        "MARIADB_USER": {
+          "defaultValue": "joomla",
+          "description": "Database user for Joomla",
+          "isOptional": false
+        },
+        "MARIADB_PASSWORD": {
+          "defaultValue": "${{secret(32)}}",
+          "description": "Auto-generated database password",
+          "isOptional": false
+        },
+        "MARIADB_ROOT_PASSWORD": {
+          "defaultValue": "${{secret(32)}}",
+          "description": "Auto-generated root password",
+          "isOptional": false
+        },
+        "RAILWAY_DEPLOYMENT_DRAINING_SECONDS": {
+          "defaultValue": "60",
+          "description": "Time for MariaDB to shut down cleanly on redeploy",
+          "isOptional": false
+        }
+      },
+      "networking": {
+        "serviceDomains": {},
+        "tcpProxies": {}
+      },
+      "volumeMounts": {
+        "d458723c-866d-4578-bc8d-edbe5400880a": {
+          "mountPath": "/var/lib/mysql"
+        }
+      }
+    }
+  },
+  "buckets": {}
+}

@@ -1,0 +1,34 @@
+#!/bin/bash
+# Last step before serving, run by the image's entrypoint once the site is installed (its
+# name starts with "apache2" so the entrypoint treats it as the web server). Refuses to
+# serve while the web installer exists, sizes Apache from the plan's memory, then becomes
+# Apache.
+set -u
+cd /var/www/html
+if [ ! -s configuration.php ]; then
+	exec railway-notice "Joomla is not installed" "The automatic install did not produce a <code>configuration.php</code>; the deploy logs show why. Redeploy to try again."
+fi
+if [ -e installation ]; then
+	# An installed site never needs the installer, and Joomla asks for it to be deleted.
+	echo "railway: removing the leftover installation folder"
+	rm -rf installation
+fi
+
+# Prefork runs one process per concurrent request and a Joomla page takes 20-50 MB of PHP
+# memory. Budget 64 MB a worker after 192 MB for Apache and OPcache, sized from the plan's
+# memory limit (Railway sets the cgroup limit to it), never from the host's CPU count.
+mem=$(cat /sys/fs/cgroup/memory.max 2>/dev/null || echo max)
+[ "$mem" = max ] && mem=$((8 << 30))
+workers=$(( (mem / 1048576 - 192) / 64 ))
+workers=${JOOMLA_APACHE_WORKERS:-$(( workers < 3 ? 3 : workers > 64 ? 64 : workers ))}
+printf '<IfModule mpm_prefork_module>\n\tMaxRequestWorkers %s\n\tServerLimit %s\n\tStartServers 2\n\tMinSpareServers 1\n\tMaxSpareServers 3\n\tMaxConnectionsPerChild 500\n</IfModule>\n' "$workers" "$workers" \
+	> /etc/apache2/conf-enabled/zz-workers.conf
+
+site=$(sed -n 's/^[[:space:]]*public const \(MAJOR\|MINOR\|PATCH\)_VERSION = \([0-9]*\);.*/\2/p' libraries/src/Version.php | paste -sd.)
+log_version="Joomla $site"
+if [ -n "$site" ] && [ "$site" != "${JOOMLA_VERSION:-}" ]; then
+	log_version="$log_version (this image brings ${JOOMLA_VERSION:-?}; the site's code on the volume is updated from System > Update > Joomla)"
+fi
+echo "railway: $log_version is up; Apache with up to $workers workers"
+touch /tmp/railway-serving
+exec apache2-foreground "$@"

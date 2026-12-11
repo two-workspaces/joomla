@@ -1,0 +1,21 @@
+#!/bin/bash
+# railway-notice TITLE BODY
+# Writes the page that explains why Joomla isn't running and serves it on $PORT with PHP's
+# built-in server, which replaces this process: the deploy stays up showing the page. (Run
+# with & it is a killable placeholder, used while the database is still starting.) Nothing
+# on the volume or in the database is touched.
+set -u
+title=$1 body=$2
+echo "railway: $title. $body" | sed 's/<[^>]*>//g'
+mkdir -p /tmp/railway-notice
+cat >/tmp/railway-notice/index.html <<PAGE
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Joomla: ${title}</title>
+<body style="font:16px/1.5 system-ui,sans-serif;max-width:40em;margin:4em auto;padding:0 1em">
+<h1>${title}</h1>
+<p>${body}</p>
+<p>Joomla was not started, and the database and the volume are untouched.</p>
+</body>
+PAGE
+exec php -d display_errors=0 -S "0.0.0.0:${PORT:-8080}" -t /tmp/railway-notice \
+	/usr/local/share/railway/railway-notice.php >/dev/null 2>&1
