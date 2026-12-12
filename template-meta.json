@@ -5,5 +5,6 @@
   "category": "CMS",
   "image": "https://raw.githubusercontent.com/two-workspaces/joomla/main/icon.svg",
   "card_desc": "Joomla 6 on a private MariaDB, installed from the command line with your Super User before the site opens, with the whole site on a volume.",
-  "id": "5a5b9b54-5c7e-4cfe-a2cd-4fc4bc08b356"
+  "id": "5a5b9b54-5c7e-4cfe-a2cd-4fc4bc08b356",
+  "published": true
 }
